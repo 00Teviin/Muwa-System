@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgroSys</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ══ LOGIN SCREEN ══════════════════════════════ -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">Muwa Feeds Limited</div>
+    <div class="login-subtitle">System</div>
+    <div class="login-roles">
+      <div class="role-btn" onclick="selectRole('salesperson')" id="roleBtn-salesperson">
+        <i class="ti ti-receipt"></i>
+        <span>Salesperson</span>
+        <small>Record sales</small>
+      </div>
+      <div class="role-btn" onclick="selectRole('manager')" id="roleBtn-manager">
+        <i class="ti ti-chart-bar"></i>
+        <span>Simon Mugambi</span>
+        <small>Full access</small>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:20px">
+      <label for="loginPin">PIN</label>
+      <input type="password" id="loginPin" placeholder="Enter your PIN" maxlength="6"
+             onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div id="loginError" class="login-error" style="display:none">Incorrect PIN. Try again.</div>
+    <button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="doLogin()">
+      Sign in <i class="ti ti-arrow-right"></i>
+    </button>
+    <div class="login-hint">Salesperson PIN: <b>1111</b> &nbsp;|&nbsp; Manager PIN: <b>9999</b></div>
+  </div>
+</div>
+
+<!-- ══ APP SHELL ══════════════════════════════════ -->
+<div id="appShell" style="display:none;display:flex;min-height:100vh">
+
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-title">Muwa Feeds Limited</div>
+      <div class="logo-sub" id="roleLabel">—</div>
+    </div>
+    <nav id="sidebarNav"></nav>
+    <div class="sidebar-footer">
+      <span id="footerUser"></span>
+      <button class="btn-logout" onclick="logout()"><i class="ti ti-logout"></i> Sign out</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- SALES INPUT (salesperson + manager) -->
+    <section id="salesInput" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Record Sale</div>
+          <div class="page-sub">Enter a new transaction</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">New sale</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="product">Product name</label>
+            <input id="product" type="text" placeholder="e.g. Maize (50kg)">
+          </div>
+          <div class="form-group">
+            <label for="price">Unit price (KES)</label>
+            <input id="price" type="number" min="0" placeholder="0.00">
+          </div>
+          <div class="form-group">
+            <label for="qty">Quantity</label>
+            <input id="qty" type="number" min="1" placeholder="1">
+          </div>
+          <div class="form-group" style="flex:0">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="addSale()">
+              <i class="ti ti-plus" aria-hidden="true"></i> Add sale
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Today's sales <span id="todayCount" class="badge badge-green" style="font-size:12px;margin-left:6px">0</span></div>
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Qty</th><th>Unit price</th><th>Total</th><th>Time</th></tr>
+          </thead>
+          <tbody id="todayTable"><tr><td colspan="5" class="empty-state">No sales recorded today.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DASHBOARD (manager only) -->
+    <section id="dashboard" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub" id="dash-date"></div>
+        </div>
+        <div class="live-badge"><span class="live-dot"></span> Live</div>
+      </div>
+      <div class="cards">
+        <div class="card accent">
+          <div class="card-label">Total Revenue</div>
+          <div class="card-value mono" id="totalSales">KES 0</div>
+          <div class="card-change" id="salesCount">0 transactions</div>
+          <i class="ti ti-trending-up card-icon" aria-hidden="true"></i>
+        </div>
+        <div class="card">
+          <div class="card-label">Est. Profit (20%)</div>
+          <div class="card-value mono" id="profit">KES 0</div>
+          <div class="card-change">Based on all sales</div>
+          <i class="ti ti-coin card-icon" aria-hidden="true"></i>
+        </div>
+        <div class="card">
+          <div class="card-label">Inventory Items</div>
+          <div class="card-value" id="inventoryCount">0</div>
+          <div class="card-change" id="lowStockNote">—</div>
+          <i class="ti ti-package card-icon" aria-hidden="true"></i>
+        </div>
+        <div class="card">
+          <div class="card-label">Top Product</div>
+          <div class="card-value" id="topProduct" style="font-size:16px;margin-top:4px">—</div>
+          <div class="card-change">by revenue</div>
+          <i class="ti ti-star card-icon" aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-title">Revenue over time</div>
+          <div class="chart-wrap"><canvas id="revenueChart" role="img" aria-label="Revenue over time">Revenue chart</canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Top products</div>
+          <div class="chart-wrap"><canvas id="productChart" role="img" aria-label="Top products">Products chart</canvas></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Recent sales</div>
+        <table>
+          <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th>Date</th></tr></thead>
+          <tbody id="recentSalesTable"><tr><td colspan="5" class="empty-state">No sales yet</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SALES LOG (manager only) -->
+    <section id="salesLog" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Sales Log</div>
+          <div class="page-sub">All recorded transactions</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('sales')">
+          <i class="ti ti-download"></i> Export CSV
+        </button>
+      </div>
+      <div class="panel">
+        <div class="search-bar">
+          <i class="ti ti-search" aria-hidden="true"></i>
+          <input type="text" id="salesSearch" placeholder="Search by product…" oninput="renderSalesLog()">
+        </div>
+        <table>
+          <thead>
+            <tr><th>Product</th><th>Qty</th><th>Unit price</th><th>Total</th><th>Date & time</th><th></th></tr>
+          </thead>
+          <tbody id="salesLogTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- INVENTORY (manager only) -->
+    <section id="inventory" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Inventory</div>
+          <div class="page-sub">Track stock levels</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('inventory')">
+          <i class="ti ti-download"></i> Export CSV
+        </button>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Add stock item</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="itemName">Item name</label>
+            <input id="itemName" type="text" placeholder="e.g. Fertilizer DAP">
+          </div>
+          <div class="form-group">
+            <label for="itemQty">Quantity</label>
+            <input id="itemQty" type="number" min="0" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label for="itemUnit">Unit</label>
+            <select id="itemUnit">
+              <option value="kg">kg</option>
+              <option value="bags">bags</option>
+              <option value="litres">litres</option>
+              <option value="boxes">boxes</option>
+              <option value="pieces">pieces</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="itemThreshold">Low stock alert at</label>
+            <input id="itemThreshold" type="number" min="0" placeholder="10">
+          </div>
+          <div class="form-group" style="flex:0">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="addInventory()">
+              <i class="ti ti-plus"></i> Add item
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="inventoryGrid" class="inv-grid"></div>
+      </div>
+    </section>
+
+    <!-- REPORTS (manager only) -->
+    <section id="reports" class="section">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Reports</div>
+          <div class="page-sub">Business analytics</div>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <div class="card-label">Avg sale value</div>
+          <div class="card-value mono" id="avgSale">KES 0</div>
+          <i class="ti ti-calculator card-icon"></i>
+        </div>
+        <div class="card">
+          <div class="card-label">Total units sold</div>
+          <div class="card-value" id="totalUnits">0</div>
+          <i class="ti ti-box card-icon"></i>
+        </div>
+        <div class="card">
+          <div class="card-label">Unique products</div>
+          <div class="card-value" id="uniqueProds">0</div>
+          <i class="ti ti-plant card-icon"></i>
+        </div>
+        <div class="card">
+          <div class="card-label">Gross profit</div>
+          <div class="card-value mono" id="grossProfit">KES 0</div>
+          <i class="ti ti-trending-up card-icon"></i>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-title">Revenue by product</div>
+          <div class="chart-wrap" style="height:320px">
+            <canvas id="reportPieChart" role="img" aria-label="Revenue by product">Pie chart</canvas>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">Monthly revenue</div>
+          <div class="chart-wrap" style="height:320px">
+            <canvas id="monthlyChart" role="img" aria-label="Monthly revenue">Monthly chart</canvas>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Product breakdown</div>
+        <table>
+          <thead><tr><th>Product</th><th>Units sold</th><th>Revenue</th><th>Share</th></tr></thead>
+          <tbody id="reportTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div><!-- /.main -->
+</div><!-- /#appShell -->
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
